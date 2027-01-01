@@ -1,0 +1,25 @@
+{
+  "name": "strikers-music-bot",
+  "version": "1.0.0",
+  "description": "Discord music bot for STRIKERS HOMETOWN \u2014 play, queue, loop, shuffle and more, Hade-style.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "deploy": "node src/deploy-commands.js",
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@discordjs/opus": "^0.11.0",
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.29.0",
+    "dotenv": "^18.0.10",
+    "ffmpeg-static": "^5.3.0",
+    "libsodium-wrappers": "^0.9.0",
+    "play-dl": "^1.9.7"
+  }
+}
