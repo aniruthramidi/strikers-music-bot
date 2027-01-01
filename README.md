@@ -61,6 +61,55 @@ Then join a voice channel and try:
 /loop queue
 ```
 
+## Deploy on Render (24/7 hosting)
+
+A Discord bot holds a permanent gateway + voice connection, so it needs an
+always-on process — a **Render Background Worker**, not a web service (free
+web services sleep) and not Vercel (serverless). This repo ships a
+[`render.yaml`](render.yaml) Blueprint that sets that up.
+
+> ⚠️ **Cost:** Render background workers have **no free plan**. The Blueprint
+> uses the smallest paid instance (`starter`). Check
+> [render.com/pricing](https://render.com/pricing) before deploying — you
+> will need a payment method on your Render account.
+
+1. Create the Discord bot first (Setup step 1 above) and keep the **token**
+   and **Application ID** handy. Never paste the token into GitHub or chat.
+2. Go to [dashboard.render.com](https://dashboard.render.com) →
+   **New +** → **Blueprint**.
+3. Connect GitHub and pick the **`aniruthramidi/strikers-music-bot`** repo.
+   Render reads `render.yaml` and shows one service:
+   `strikers-music-bot` (Background Worker, Node, Singapore, Starter).
+4. Fill the environment variables Render prompts for:
+   | Variable | Value |
+   |---|---|
+   | `DISCORD_TOKEN` | Bot token from the Developer Portal (secret) |
+   | `CLIENT_ID` | Application ID from General Information |
+   | `GUILD_ID` | Optional: your server ID for instant slash commands; leave blank for global registration (~1 hour) |
+5. Click **Apply** / **Deploy Blueprint**. Render runs `npm ci`, then
+   `npm run deploy && npm start` — slash commands are registered
+   automatically on every deploy.
+6. Open the service's **Logs** tab. You should see
+   `✅ Registered … slash commands`, an **invite link**, and
+   `🎵 Logged in as …`. Open the invite link, choose your server, authorize.
+7. Join a voice channel in Discord and try `/play tum hi ho`.
+
+Every push to `main` auto-deploys. To change the token or IDs later:
+service → **Environment** → edit → **Save Changes** (Render restarts the
+worker). Optional Spotify support: add `SPOTIFY_CLIENT_ID`,
+`SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REFRESH_TOKEN` in that same
+Environment tab (see below).
+
+**Manual setup instead of Blueprint:** New + → **Background Worker** →
+connect this repo → Runtime `Node`, Build Command `npm ci`,
+Start Command `npm run deploy && npm start`, then add the env vars above.
+
+> ⚠️ **YouTube bot-check:** Render is a datacenter, so YouTube may reply
+> "Sign in to confirm you're not a bot" and YouTube streams can fail even
+> though search works (see Notes below). SoundCloud and direct audio links
+> are unaffected. If YouTube playback is blocked on Render, running the bot
+> on a home connection is the reliable workaround.
+
 ## Optional: Spotify links
 Spotify never streams audio to bots directly — like Hade, this bot reads the song names from a Spotify link and plays the YouTube match. That lookup needs Spotify API credentials:
 
@@ -92,7 +141,7 @@ tests/               node:test suites
 ```
 
 ## Notes & honest limits
-- **Hosting:** the bot runs wherever you run `npm start` (your PC, a VPS, Railway/Render-style host). It must stay running to play music; closing the terminal stops it. Use a process manager (`pm2 start src/index.js`) on a server.
+- **Hosting:** the bot runs wherever you run `npm start` (your PC, a VPS, or a Render Background Worker — see "Deploy on Render" above). It must stay running to play music; closing the terminal stops it. Use a process manager (`pm2 start src/index.js`) on a server.
 - **YouTube changes:** playback uses `play-dl`. If YouTube changes its internals, update with `npm update play-dl`. Age-restricted/private videos won't play.
 - **YouTube bot-check:** on some networks (especially VPS/datacenter IPs) YouTube replies "Sign in to confirm you're not a bot" and streams fail, while search still works. This was reproduced from a cloud VM during development. Running the bot on a home internet connection normally avoids it; SoundCloud and direct audio links are unaffected either way.
 - **Playlists** are capped at 50 tracks per `/play` to keep things snappy.

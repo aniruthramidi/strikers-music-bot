@@ -1,0 +1,40 @@
+# Render Blueprint — STRIKERS Music Bot
+# Docs: https://render.com/docs/blueprint-spec
+#
+# This is a BACKGROUND WORKER, not a web service: a Discord bot keeps a
+# 24/7 gateway + voice connection and serves no HTTP traffic, so it must
+# not be deployed as a (sleeping) web service or on Vercel.
+#
+# NOTE: Render background workers have no free plan — `starter` is the
+# smallest paid instance. Check current pricing before deploying:
+# https://render.com/pricing
+#
+# Secrets are never stored in this file. `sync: false` makes Render prompt
+# for the value in the dashboard when the Blueprint is created.
+
+services:
+  - type: worker
+    name: strikers-music-bot
+    runtime: node
+    plan: starter
+    region: singapore # closest Render region to India
+    buildCommand: npm ci
+    # Register slash commands (idempotent) and print the invite link to the
+    # logs on every deploy, then start the bot.
+    startCommand: npm run deploy && npm start
+    autoDeployTrigger: commit
+    envVars:
+      # Discord Developer Portal > your app > Bot > Reset Token
+      - key: DISCORD_TOKEN
+        sync: false
+      # Discord Developer Portal > your app > General Information > Application ID
+      - key: CLIENT_ID
+        sync: false
+      # Optional: your server ID for instant slash-command registration.
+      # Leave blank to register globally (can take up to ~1 hour to appear).
+      - key: GUILD_ID
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
