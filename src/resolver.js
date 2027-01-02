@@ -14,7 +14,7 @@ import play from 'play-dl';
  *  - Direct audio link (.mp3/.ogg/…)  -> streamed as-is
  */
 
-const AUDIO_EXT = /\.(mp3|ogg|opus|wav|m4a|flac|aac)(\?.*)?$/i;
+const AUDIO_EXT = /\.(mp3|ogg|opus|wav|m4a|flac|aac)([?#].*)?$/i;
 
 /** Pure classification — unit-tested. */
 export function classifyInput(input) {
@@ -27,9 +27,30 @@ export function classifyInput(input) {
     return /[?&]list=/.test(text) && !/[?&]v=/.test(text) ? 'youtube-playlist' : 'youtube';
   }
   if (host === 'open.spotify.com') return 'spotify';
-  if (host === 'soundcloud.com') return 'soundcloud';
+  // m. = mobile site, on. = app share short links, snd.sc = old shortener.
+  if (['soundcloud.com', 'm.soundcloud.com', 'on.soundcloud.com', 'snd.sc'].includes(host)) return 'soundcloud';
   if (AUDIO_EXT.test(text)) return 'direct';
   return 'unknown-url';
+}
+
+/**
+ * SoundCloud app share links (on.soundcloud.com/…) redirect to the real
+ * track URL, and play-dl rejects the short host outright. Follow the
+ * redirect ourselves and hand play-dl the final soundcloud.com URL.
+ * Any other URL is returned unchanged. `fetchFn` is injectable for tests.
+ */
+export async function expandShortLink(url, fetchFn = fetch) {
+  let host = '';
+  try { host = new URL(url).hostname; } catch { return url; }
+  if (host !== 'on.soundcloud.com') return url;
+  let res;
+  try {
+    res = await fetchFn(url, { redirect: 'follow' });
+  } catch {
+    throw new Error('Could not open that SoundCloud share link. Try the full soundcloud.com link.');
+  }
+  await res.body?.cancel?.().catch(() => {}); // headers were all we needed
+  return res.url || url;
 }
 
 function toTrack(video, requestedBy, source = 'YouTube') {
@@ -73,10 +94,11 @@ export async function resolveTracks(input, requestedBy) {
       return videos.map((v) => toTrack(v, requestedBy));
     }
     case 'soundcloud': {
-      const info = await play.soundcloud(text);
+      const url = await expandShortLink(text);
+      const info = await play.soundcloud(url);
       return [{
         title: info.name ?? 'SoundCloud track',
-        url: info.url ?? text,
+        url: info.url ?? url,
         durationSec: info.durationInSec ?? 0,
         thumbnail: info.thumbnail ?? null,
         source: 'SoundCloud',

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatDuration, clampVolume, progressBar, shuffleArray, truncate } from '../src/utils.js';
-import { classifyInput } from '../src/resolver.js';
+import { classifyInput, expandShortLink } from '../src/resolver.js';
 
 test('formatDuration', () => {
   assert.equal(formatDuration(187), '3:07');
@@ -46,4 +46,31 @@ test('classifyInput recognises every supported input type', () => {
   assert.equal(classifyInput('https://example.com/song.mp3'), 'direct');
   assert.equal(classifyInput('https://example.com/page'), 'unknown-url');
   assert.equal(classifyInput('   '), 'empty');
+});
+
+test('classifyInput recognises SoundCloud share/mobile links and audio fragments', () => {
+  assert.equal(classifyInput('https://on.soundcloud.com/abc123'), 'soundcloud');
+  assert.equal(classifyInput('https://m.soundcloud.com/artist/song'), 'soundcloud');
+  assert.equal(classifyInput('https://snd.sc/abc123'), 'soundcloud');
+  assert.equal(classifyInput('https://example.com/song.mp3#t=10'), 'direct');
+  assert.equal(classifyInput('https://example.com/song.mp3?dl=1#t=10'), 'direct');
+});
+
+test('expandShortLink follows on.soundcloud.com redirects, passes others through', async () => {
+  const fakeFetch = async () => ({
+    url: 'https://soundcloud.com/artist/song',
+    body: { cancel: async () => {} },
+  });
+  assert.equal(
+    await expandShortLink('https://on.soundcloud.com/abc123', fakeFetch),
+    'https://soundcloud.com/artist/song'
+  );
+  let called = false;
+  const spy = async () => { called = true; return { url: 'x' }; };
+  assert.equal(await expandShortLink('https://soundcloud.com/artist/song', spy), 'https://soundcloud.com/artist/song');
+  assert.equal(called, false);
+  await assert.rejects(
+    () => expandShortLink('https://on.soundcloud.com/abc123', async () => { throw new Error('net down'); }),
+    /SoundCloud share link/
+  );
 });
