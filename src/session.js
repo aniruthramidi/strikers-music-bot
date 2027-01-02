@@ -119,7 +119,10 @@ export class MusicSession {
   async skip() {
     const next = this.queue.skip();
     this.suppressIdle = true; // we advance manually; ignore the Idle event
-    this.player.stop(true);
+    // stop() returns false (and emits no Idle event) when the player is
+    // already idle, e.g. /skip while a stream is still opening. Clear the
+    // flag then, or the next track's natural end would be swallowed.
+    if (!this.player.stop(true)) this.suppressIdle = false;
     if (next) await this.#playCurrent();
     else { this.resource = null; this.#scheduleIdleLeave(); }
     return next;
@@ -138,7 +141,7 @@ export class MusicSession {
   stop() {
     this.queue.clear();
     this.suppressIdle = true;
-    this.player.stop(true);
+    if (!this.player.stop(true)) this.suppressIdle = false; // already idle: no Idle event coming
     this.destroy();
   }
 
