@@ -40,7 +40,7 @@ cp .env.example .env
 Fill `.env`:
 ```ini
 DISCORD_TOKEN=your-bot-token
-CLIENT_ID=your-application-id
+CLIENT_ID=your-application-id  # optional — auto-detected from the bot token if left out
 GUILD_ID=your-server-id        # optional but recommended while testing
 ```
 To get your server ID: Discord Settings → Advanced → enable **Developer Mode**, then right-click your server icon → **Copy Server ID**. With `GUILD_ID` set, slash commands appear instantly in that server; without it they register globally and can take up to ~1 hour.
@@ -84,7 +84,7 @@ web services sleep) and not Vercel (serverless). This repo ships a
    | Variable | Value |
    |---|---|
    | `DISCORD_TOKEN` | Bot token from the Developer Portal (secret) |
-   | `CLIENT_ID` | Application ID from General Information |
+   | `CLIENT_ID` | Optional: auto-detected from the bot token when unset |
    | `GUILD_ID` | Optional: your server ID for instant slash commands; leave blank for global registration (~1 hour) |
 5. Click **Apply** / **Deploy Blueprint**. Render runs `npm ci`, then
    `npm run deploy && npm start` — slash commands are registered

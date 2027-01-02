@@ -8,16 +8,27 @@ export const config = {
 };
 
 export function requireConfig() {
-  const missing = [];
-  if (!config.token) missing.push('DISCORD_TOKEN');
-  if (!config.clientId) missing.push('CLIENT_ID');
-  if (missing.length) {
+  if (!config.token) {
     console.error(
-      `Missing ${missing.join(' and ')} in .env.\n` +
+      'Missing DISCORD_TOKEN in .env.\n' +
       'Copy .env.example to .env and fill it in — see README "Setup".'
     );
     process.exit(1);
   }
+}
+
+/**
+ * CLIENT_ID is optional: when it is not set, ask Discord which application
+ * the bot token belongs to (GET /oauth2/applications/@me) and use its id.
+ * This keeps hosts like FadeHost working with only the token configured.
+ */
+export async function resolveClientId(fetchApplication, configured = config.clientId) {
+  if (configured) return configured;
+  const application = await fetchApplication();
+  if (!application?.id) {
+    throw new Error('Discord did not return an application id for this bot token.');
+  }
+  return application.id;
 }
 
 /** Optional Spotify credentials for resolving Spotify links. */
